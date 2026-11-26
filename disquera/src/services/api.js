@@ -1,6 +1,43 @@
-const API_URL = "http://localhost:8081/api";
+const API_URL = (
+  import.meta.env?.VITE_API_URL ||
+  "http://localhost:8081/api"
+).replace(/\/+$/, "");
 
-async function peticion(ruta, opciones = {}) {
+// Variables de autenticación
+
+let accessToken = null;
+let renovacion = null;
+let colaAuth = Promise.resolve();
+let revision = 0;
+let cambioSesion = false;
+
+function enColaAuth(tarea) {
+  const resultado = colaAuth.then(tarea);
+  colaAuth = resultado.catch(() => {});
+  return resultado;
+}
+
+function errorSesion() {
+  const error = new Error(
+    "No hay una sesión activa o la sesión cambió."
+  );
+
+  error.status = 401;
+
+  return error;
+}
+
+function notificarSesionExpirada() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new Event("disquera:sesion-expirada")
+    );
+  }
+}
+
+// Petición HTTP base
+
+async function peticionBase(ruta, opciones = {}) {
   let respuesta;
 
   try {
@@ -14,11 +51,12 @@ async function peticion(ruta, opciones = {}) {
     });
   } catch {
     throw new Error(
-      "No se pudo conectar con Spring Boot. Revisa que el backend esté funcionando en el puerto 8081."
+      "No se pudo conectar con Spring Boot. Revisa la URL del backend y su disponibilidad."
     );
   }
 
   const texto = await respuesta.text();
+
   let datos = null;
 
   if (texto) {
@@ -31,7 +69,7 @@ async function peticion(ruta, opciones = {}) {
 
   if (!respuesta.ok) {
     const mensaje =
-      typeof datos === "object" && datos !== null
+      datos && typeof datos === "object"
         ? datos.mensaje ||
           datos.detalle ||
           datos.detail ||
@@ -39,143 +77,441 @@ async function peticion(ruta, opciones = {}) {
           datos.error
         : datos;
 
-    const error = new Error(mensaje || `Error HTTP ${respuesta.status}`);
+    const error = new Error(
+      mensaje || `Error HTTP ${respuesta.status}`
+    );
+
     error.status = respuesta.status;
+
     throw error;
   }
 
   return datos;
 }
 
-export const obtenerProductosAPI = async () => {
-  return peticion("/productos");
-};
-
-export const obtenerProductoPorIdAPI = async (id) => {
-  return peticion(`/productos/${id}`);
-};
-
-
-export const loginAPI = async (credenciales) => {
-  return peticion("/usuarios/login", {
-    method: "POST",
-    body: JSON.stringify({
-      correo: credenciales.correo ?? credenciales.email,
-      contrasena: credenciales.contrasena ?? credenciales.password,
-    }),
-  });
-};
-
-export const loginConGoogleAPI = async (idToken) => {
-  return peticion("/usuarios/google", {
-    method: "POST",
-    body: JSON.stringify({ token: idToken }),
-  });
-};
-
-export const registrarClienteAPI = async (cliente) => {
-  return peticion("/usuarios/registro", {
-    method: "POST",
-    body: JSON.stringify({
-      nombre: cliente.nombre,
-      apellido: cliente.apellido,
-      correo: cliente.correo ?? cliente.email,
-      contrasena: cliente.contrasena ?? cliente.password,
-      telefono: cliente.telefono ?? "",
-      direccion: cliente.direccion ?? "",
-    }),
-  });
-};
-
-export const obtenerSesionAPI = async () => {
-  try {
-    return await peticion("/usuarios/sesion");
-  } catch (error) {
-    if (error.status === 401 || error.status === 403) {
-      return null;
-    }
-    throw error;
-  }
-};
-
-export const cerrarSesionAPI = async () => {
-  return peticion("/usuarios/logout", {
-    method: "POST",
-  });
-};
-
-export const crearPedidoAPI = async (ordenData) => {
-  return peticion("/pedidos", {
-    method: "POST",
-    body: JSON.stringify(ordenData),
-  });
-};
-
-export const obtenerMisComprasAPI = async () => {
-  return peticion("/pedidos/mis-compras");
-};
-
-export const iniciarPagoWebpayAPI = async (ordenData) => {
-  return peticion("/webpay/iniciar", {
-    method: "POST",
-    body: JSON.stringify(ordenData),
-  });
-};
-
-export const confirmarPagoWebpayAPI = async (tokens) => {
-  return peticion("/webpay/confirmar", {
-    method: "POST",
-    body: JSON.stringify(tokens),
-  });
-};
-
-export const obtenerCsrfAPI = async () => {
-  const datos = await peticion("/csrf");
+export async function obtenerCsrfAPI() {
+  const datos = await peticionBase("/csrf");
 
   if (!datos?.token || !datos?.headerName) {
-    throw new Error("Spring Boot no entregó un token CSRF válido.");
+    throw new Error(
+      "Spring Boot no entregó un token CSRF válido."
+    );
   }
 
   return datos;
-};
+}
 
-async function peticionAdmin(ruta, metodo, datos = null) {
+async function postConCsrf(ruta, datos) {
   const csrf = await obtenerCsrfAPI();
 
-  const opciones = {
-    method: metodo,
+  return peticionBase(ruta, {
+    method: "POST",
+
     headers: {
       [csrf.headerName]: csrf.token,
     },
-  };
 
-  if (datos !== null) {
-    opciones.body = JSON.stringify(datos);
-  }
-
-  return peticion(ruta, opciones);
+    ...(datos === undefined
+      ? {}
+      : { body: JSON.stringify(datos) }),
+  });
 }
 
-export const crearProductoAPI = async (producto) => {
-  return peticionAdmin("/productos", "POST", producto);
-};
+function guardarSesion(datos) {
+  if (
+    typeof datos?.accessToken !== "string" ||
+    !datos.accessToken
+  ) {
+    throw new Error(
+      "El backend no entregó un access token válido."
+    );
+  }
 
-export const actualizarProductoAPI = async (id, producto) => {
-  return peticionAdmin(`/productos/${id}`, "PUT", producto);
-};
+  const {
+    accessToken: token,
+    tokenType,
+    expiresIn,
+    ...usuario
+  } = datos;
 
-export const desactivarProductoAPI = async (id) => {
-  return peticionAdmin(`/productos/${id}`, "DELETE");
-};
+  accessToken = token;
 
-export const obtenerVentasAPI = async () => {
-  return peticion("/admin/ventas");
-};
+  return usuario;
+}
 
-export const obtenerUsuariosAPI = async () => {
-  return peticion("/admin/usuarios");
-};
+async function renovarSesion() {
+  if (cambioSesion) {
+    throw errorSesion();
+  }
 
-export const obtenerOrdenesPendientesAPI = async () => {
-  return peticion("/admin/pedidos-pendientes");
-};
+  const actual = revision;
+
+  if (renovacion?.revision === actual) {
+    return renovacion.promesa;
+  }
+
+  const promesa = enColaAuth(async () => {
+    if (actual !== revision || cambioSesion) {
+      throw errorSesion();
+    }
+
+    try {
+      const datos = await postConCsrf(
+        "/usuarios/refresh"
+      );
+
+      if (actual !== revision || cambioSesion) {
+        throw errorSesion();
+      }
+
+      return guardarSesion(datos);
+
+    } catch (error) {
+
+      if (
+        actual === revision &&
+        error.status === 401
+      ) {
+        accessToken = null;
+
+        notificarSesionExpirada();
+      }
+
+      throw error;
+    }
+  });
+
+  renovacion = {
+    revision: actual,
+    promesa,
+  };
+
+  try {
+    return await promesa;
+
+  } finally {
+
+    if (renovacion?.promesa === promesa) {
+      renovacion = null;
+    }
+
+  }
+}
+
+async function peticion(
+  ruta,
+  opciones = {},
+  protegida = false
+) {
+  if (!protegida) {
+    return peticionBase(ruta, opciones);
+  }
+
+  const actual = revision;
+
+  if (cambioSesion) {
+    throw errorSesion();
+  }
+
+  if (!accessToken) {
+    await renovarSesion();
+  }
+
+  if (
+    actual !== revision ||
+    cambioSesion ||
+    !accessToken
+  ) {
+    throw errorSesion();
+  }
+
+  const enviar = (token) =>
+    peticionBase(ruta, {
+      ...opciones,
+
+      headers: {
+        ...opciones.headers,
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+  const tokenUsado = accessToken;
+
+  try {
+
+    return await enviar(tokenUsado);
+
+  } catch (error) {
+
+    if (
+      error.status !== 401 ||
+      actual !== revision ||
+      cambioSesion
+    ) {
+      throw error;
+    }
+
+    // Reutilizar JWT renovado por otra solicitud.
+
+    if (
+      !accessToken ||
+      accessToken === tokenUsado
+    ) {
+      await renovarSesion();
+    }
+
+    if (
+      actual !== revision ||
+      cambioSesion ||
+      !accessToken
+    ) {
+      throw errorSesion();
+    }
+
+    const tokenNuevo = accessToken;
+
+    try {
+
+      return await enviar(tokenNuevo);
+
+    } catch (segundoError) {
+
+      if (
+        segundoError.status === 401 &&
+        actual === revision &&
+        accessToken === tokenNuevo
+      ) {
+
+        accessToken = null;
+
+        notificarSesionExpirada();
+      }
+      throw segundoError;
+
+    }
+  }
+}
+
+function iniciarSesion(ruta, datos) {
+
+  if (cambioSesion) {
+    return Promise.reject(
+      new Error("Hay un cambio de sesión en curso.")
+    );
+  }
+
+  cambioSesion = true;
+  revision += 1;
+
+  return enColaAuth(async () => {
+
+    try {
+
+      return guardarSesion(
+        await postConCsrf(ruta, datos)
+      );
+
+    } finally {
+
+      cambioSesion = false;
+
+    }
+
+  });
+}
+
+export const obtenerProductosAPI = () =>
+  peticion("/productos");
+
+export const obtenerProductoPorIdAPI = (id) =>
+  peticion(`/productos/${id}`);
+
+export const loginAPI = (credenciales) =>
+  iniciarSesion("/usuarios/login", {
+
+    correo:
+      credenciales.correo ?? credenciales.email,
+
+    contrasena:
+      credenciales.contrasena ?? credenciales.password,
+
+  });
+
+export const loginConGoogleAPI = (
+  idToken,
+  vinculacion = null
+) =>
+  iniciarSesion("/usuarios/google", {
+
+    token: idToken,
+
+    ...(vinculacion
+      ? {
+          vincular: true,
+
+          correo: vinculacion.correo,
+
+          contrasena: vinculacion.contrasena,
+        }
+      : {}),
+
+  });
+
+export const registrarClienteAPI = (cliente) =>
+  enColaAuth(() =>
+
+    postConCsrf("/usuarios/registro", {
+
+      nombre: cliente.nombre,
+
+      apellido: cliente.apellido,
+
+      correo: cliente.correo ?? cliente.email,
+
+      contrasena:
+        cliente.contrasena ?? cliente.password,
+
+      telefono: cliente.telefono ?? "",
+
+      direccion: cliente.direccion ?? "",
+
+    })
+
+  );
+
+export async function obtenerSesionAPI() {
+
+  try {
+
+    return await peticion(
+      "/usuarios/sesion",
+      {},
+      true
+    );
+
+  } catch (error) {
+
+    if (error.status === 401) {
+      return null;
+    }
+
+    throw error;
+
+  }
+
+}
+
+export function cerrarSesionAPI() {
+
+  if (cambioSesion) {
+
+    return Promise.reject(
+      new Error("Hay un cambio de sesión en curso.")
+    );
+
+  }
+
+  cambioSesion = true;
+  revision += 1;
+
+  return enColaAuth(async () => {
+
+    try {
+
+      const datos = await postConCsrf(
+        "/usuarios/logout"
+      );
+
+      accessToken = null;
+
+      return datos;
+
+    } finally {
+
+      cambioSesion = false;
+
+    }
+
+  });
+
+}
+
+const json = (method, datos) => ({
+
+  method,
+
+  ...(datos === undefined
+    ? {}
+    : { body: JSON.stringify(datos) }),
+
+});
+
+export const crearPedidoAPI = (ordenData) =>
+  peticion(
+    "/pedidos",
+    json("POST", ordenData),
+    true
+  );
+
+export const obtenerMisComprasAPI = () =>
+  peticion(
+    "/pedidos/mis-compras",
+    {},
+    true
+  );
+
+export const iniciarPagoWebpayAPI = (ordenData) =>
+  peticion(
+    "/webpay/iniciar",
+    json("POST", ordenData),
+    true
+  );
+
+export const confirmarPagoWebpayAPI = (tokens) =>
+  peticion(
+    "/webpay/confirmar",
+    json("POST", tokens),
+    true
+  );
+
+export const crearProductoAPI = (producto) =>
+  peticion(
+    "/productos",
+    json("POST", producto),
+    true
+  );
+
+export const actualizarProductoAPI = (id, producto) =>
+  peticion(
+    `/productos/${id}`,
+    json("PUT", producto),
+    true
+  );
+
+export const desactivarProductoAPI = (id) =>
+  peticion(
+    `/productos/${id}`,
+    json("DELETE"),
+    true
+  );
+
+export const obtenerVentasAPI = () =>
+  peticion(
+    "/admin/ventas",
+    {},
+    true
+  );
+
+export const obtenerUsuariosAPI = () =>
+  peticion(
+    "/admin/usuarios",
+    {},
+    true
+  );
+
+export const obtenerOrdenesPendientesAPI = () =>
+  peticion(
+    "/admin/pedidos-pendientes",
+    {},
+    true
+  );

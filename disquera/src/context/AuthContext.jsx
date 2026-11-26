@@ -5,13 +5,17 @@ import React, {
   useRef,
   useState
 } from 'react';
+
 import {
   obtenerSesionAPI,
   cerrarSesionAPI
 } from '../services/api.js';
-const AuthContext = createContext();
-export const useAuth = () => {
 
+const AuthContext = createContext();
+
+// Hook para utilizar la autenticación
+
+export const useAuth = () => {
   const context = useContext(AuthContext);
 
   if (!context) {
@@ -23,11 +27,21 @@ export const useAuth = () => {
   return context;
 };
 
+// Proveedor de autenticación
+
 export const AuthProvider = ({ children }) => {
+
   const [usuario, setUsuario] = useState(null);
-  const [cargandoSesion, setCargandoSesion] = useState(true);
-  const [cerrandoSesion, setCerrandoSesion] = useState(false);
+
+  const [cargandoSesion, setCargandoSesion] =
+    useState(true);
+
+  const [cerrandoSesion, setCerrandoSesion] =
+    useState(false);
+
   const revisionSesion = useRef(0);
+
+  // Recuperar sesión cuando se carga la aplicación
 
   useEffect(() => {
 
@@ -39,7 +53,8 @@ export const AuthProvider = ({ children }) => {
 
       try {
 
-        const datosUsuario = await obtenerSesionAPI();
+        const datosUsuario =
+          await obtenerSesionAPI();
 
         if (
           activo &&
@@ -51,7 +66,7 @@ export const AuthProvider = ({ children }) => {
       } catch (error) {
 
         console.error(
-          'No se pudo recuperar la sesion:',
+          'No se pudo recuperar la sesión:',
           error.message
         );
 
@@ -75,22 +90,70 @@ export const AuthProvider = ({ children }) => {
 
     };
 
+    // Cerrar la sesión local cuando el refresh
+    // token deja de ser válido.
+
+    const alExpirarSesion = () => {
+
+      revisionSesion.current += 1;
+
+      setUsuario(null);
+
+      setCargandoSesion(false);
+
+    };
+
+    window.addEventListener(
+      'disquera:sesion-expirada',
+      alExpirarSesion
+    );
+
     recuperarSesion();
 
     return () => {
+
       activo = false;
+
+      window.removeEventListener(
+        'disquera:sesion-expirada',
+        alExpirarSesion
+      );
+
     };
 
   }, []);
 
+  // Establecer usuario autenticado
+
   const loginUsuario = (datosUsuario) => {
+
     revisionSesion.current += 1;
 
-    setUsuario(datosUsuario);
+    if (datosUsuario) {
+
+      const perfil = { ...datosUsuario };
+
+      // No conservar tokens en el contexto de React.
+
+      delete perfil.accessToken;
+      delete perfil.refreshToken;
+      delete perfil.tokenType;
+      delete perfil.expiresIn;
+
+      setUsuario(perfil);
+
+    } else {
+
+      setUsuario(null);
+
+    }
 
     setCargandoSesion(false);
 
   };
+
+  // Cerrar sesión y revocar refresh token
+
   const logoutUsuario = async () => {
 
     if (cerrandoSesion) {
@@ -100,9 +163,11 @@ export const AuthProvider = ({ children }) => {
     setCerrandoSesion(true);
 
     try {
+
       await cerrarSesionAPI();
 
       revisionSesion.current += 1;
+
       setUsuario(null);
 
       setCargandoSesion(false);
@@ -110,9 +175,10 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
 
       console.error(
-        'Error al cerrar sesion:',
+        'Error al cerrar sesión:',
         error.message
       );
+
       throw error;
 
     } finally {
@@ -122,11 +188,15 @@ export const AuthProvider = ({ children }) => {
     }
 
   };
-  const isLogged = !!usuario;
 
+  // Estado de autenticación
+
+  const isLogged = !!usuario;
   const isAdmin =
-    usuario?.role === 'admin' ||
-    usuario?.rol === 'admin';
+    String(
+      usuario?.rol ?? usuario?.role ?? ''
+    ).toLowerCase() === 'admin';
+
   return (
 
     <AuthContext.Provider
@@ -148,9 +218,9 @@ export const AuthProvider = ({ children }) => {
 
       }}
     >
-
       {children}
 
     </AuthContext.Provider>
   );
+
 };

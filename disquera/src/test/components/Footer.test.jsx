@@ -2,13 +2,15 @@
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect } from 'vitest';
-import { DetalleBlog } from '../view/DetalleBlog';
+import * as FooterModule from '../../components/Footer';
 
-describe('DetalleBlog View', () => {
-  it('debe renderizar los detalles del artículo de blog', () => {
+const Footer = FooterModule.Footer || FooterModule.default;
+
+describe('Footer Component', () => {
+  it('debe renderizar el pie de página correctamente', () => {
     render(
       <MemoryRouter>
-        <DetalleBlog />
+        <Footer />
       </MemoryRouter>
     );
 

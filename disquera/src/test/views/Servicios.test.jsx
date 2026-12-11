@@ -1,11 +1,11 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { Servicios } from '../view/Servicios.jsx';
+import { Servicios } from '../../view/Servicios.jsx';
 const mocks = vi.hoisted(() => ({
   agregarAlCarrito: vi.fn()
 }));
 
-vi.mock('../context/CarritoContext.jsx', () => ({
+vi.mock('../../context/CarritoContext.jsx', () => ({
   useCarrito: () => ({
     agregarAlCarrito: mocks.agregarAlCarrito
   })

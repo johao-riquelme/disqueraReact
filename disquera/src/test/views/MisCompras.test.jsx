@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi } from 'vitest';
-import { MisCompras } from '../view/MisCompras.jsx';
-vi.mock('../context/AuthContext.jsx', () => ({
+import { MisCompras } from '../../view/MisCompras.jsx';
+vi.mock('../../context/AuthContext.jsx', () => ({
   useAuth: () => ({
     usuario: {
       id: 5,
@@ -12,7 +12,7 @@ vi.mock('../context/AuthContext.jsx', () => ({
     }
   })
 }));
-vi.mock('../services/api.js', () => ({
+vi.mock('../../services/api.js', () => ({
   obtenerMisComprasAPI: vi.fn().mockResolvedValue([
     {
       id: 10,

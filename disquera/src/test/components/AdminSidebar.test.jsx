@@ -2,7 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect } from 'vitest';
-import { AdminSidebar } from './AdminSidebar';
+import { AdminSidebar } from '../../components/AdminSidebar';
 
 describe('AdminSidebar Component', () => {
   it('debe renderizar el título del panel y los enlaces principales', () => {

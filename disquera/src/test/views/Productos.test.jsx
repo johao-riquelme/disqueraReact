@@ -2,17 +2,17 @@
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect } from 'vitest';
-import { Home } from '../view/Home';
-import { CarritoProvider } from '../context/CarritoContext';
-import { AuthProvider } from '../context/AuthContext';
+import { Productos } from '../../view/Productos';
+import { CarritoProvider } from '../../context/CarritoContext';
+import { AuthProvider } from '../../context/AuthContext';
 
-describe('Home View', () => {
-  it('debe renderizar la vista principal de la tienda', () => {
+describe('Productos View', () => {
+  it('debe renderizar la grilla de productos de la tienda', () => {
     render(
       <AuthProvider>
         <CarritoProvider>
           <MemoryRouter>
-            <Home />
+            <Productos />
           </MemoryRouter>
         </CarritoProvider>
       </AuthProvider>

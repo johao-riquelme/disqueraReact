@@ -2,13 +2,13 @@
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect } from 'vitest';
-import { Contacto } from '../view/Contacto';
+import { Blog } from '../../view/Blog';
 
-describe('Contacto View', () => {
-  it('debe renderizar la vista de contacto', () => {
+describe('Blog View', () => {
+  it('debe renderizar la sección de publicaciones o noticias', () => {
     render(
       <MemoryRouter>
-        <Contacto />
+        <Blog />
       </MemoryRouter>
     );
 

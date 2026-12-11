@@ -7,14 +7,14 @@ import {
 
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi } from 'vitest';
-import { ModalCarrito } from './ModalCarrito.jsx';
+import { ModalCarrito } from '../../components/ModalCarrito.jsx';
 const mocks = vi.hoisted(() => ({
   actualizarCantidad: vi.fn(),
   eliminarDelCarrito: vi.fn(),
   vaciarCarrito: vi.fn()
 }));
 
-vi.mock('../context/CarritoContext.jsx', () => ({
+vi.mock('../../context/CarritoContext.jsx', () => ({
   useCarrito: () => ({
     carrito: [
       {

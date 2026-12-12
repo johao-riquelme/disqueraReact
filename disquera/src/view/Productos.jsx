@@ -1,3 +1,4 @@
+import { ImagenProducto } from '../components/ImagenProducto.jsx';
 import { useState, useEffect } from 'react';
 import { Modal, Button, Spinner } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
@@ -240,7 +241,7 @@ export const Productos = ({ soloOfertas = false }) => {
                   title="Ver vista rápida"
                 >
 
-                  <img
+                  <ImagenProducto
                     src={item.imagen}
                     alt={item.nombre || item.titulo}
                     style={{
@@ -328,7 +329,7 @@ export const Productos = ({ soloOfertas = false }) => {
                 }}
               >
 
-                <img
+                <ImagenProducto
                   src={productoSeleccionado.imagen}
                   alt={productoSeleccionado.nombre}
                   style={{

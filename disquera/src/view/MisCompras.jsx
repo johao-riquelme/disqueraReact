@@ -229,7 +229,12 @@ export const MisCompras = () => {
                         </p>
 
                         <p className="mb-0">
-                          <strong>Pago:</strong> Simulado
+                          <strong>Pago:</strong>{' '}
+                      {compra.medioPago === 'webpay'
+                        ? 'Webpay Plus'
+                        : compra.medioPago === 'simulado'
+                          ? 'Simulado'
+                          : 'Sin información'}
                         </p>
 
                       </div>
@@ -378,13 +383,19 @@ export const MisCompras = () => {
                       </>
                     )}
 
-                    <p className="text-light mt-3">
-
-                      <strong>Dirección de despacho:</strong>{' '}
-
-                      {compra.direccionEnvio}
-
+                    <p className="mb-2">
+                      <strong>Método de entrega:</strong>{' '}
+                      {compra.metodoEntrega === 'retiro'
+                        ? 'Retiro en tienda'
+                        : 'Despacho a domicilio'}
                     </p>
+
+                    {compra.metodoEntrega !== 'retiro' && (
+                      <p className="mb-2">
+                        <strong>Dirección de despacho:</strong>{' '}
+                        {compra.direccionEnvio}
+                      </p>
+                    )}
 
                     <hr className="border-secondary" />
 

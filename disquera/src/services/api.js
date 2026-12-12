@@ -374,6 +374,10 @@ export const registrarClienteAPI = (cliente) =>
       telefono: cliente.telefono ?? "",
 
       direccion: cliente.direccion ?? "",
+
+      region: cliente.region ?? "",
+
+      comuna: cliente.comuna ?? "",
       run: cliente.run ?? null,
       fechaNacimiento: cliente.fechaNacimiento || null,
 
@@ -561,3 +565,11 @@ export const desactivarUsuarioAdminAPI = (id) =>
 
 export const activarUsuarioAdminAPI = (id) =>
     peticion(`/admin/usuarios/${id}/activar`, json("PATCH"), true);
+
+
+export const cambiarRolUsuarioAdminAPI = (id, rol) =>
+    peticion(
+        `/admin/usuarios/${id}/rol`,
+        json("PATCH", { rol }),
+        true
+    );

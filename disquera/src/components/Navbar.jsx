@@ -44,7 +44,7 @@ export const Navbar = ({ handleShowCart }) => {
   return (
 
     <nav
-      className="navbar navbar-expand-lg navbar-dark bg-transparent py-3 fixed-top"
+      className="navbar navbar-expand-lg navbar-dark reyes-navbar py-3 sticky-top"
     >
 
       <div className="container-fluid px-4">

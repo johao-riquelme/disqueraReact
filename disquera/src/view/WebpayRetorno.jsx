@@ -35,6 +35,9 @@ export const WebpayRetorno = () => {
             idOrden: resultado.idOrden,
             fecha: new Date().toLocaleDateString('es-CL'),
             cliente: clienteGuardado,
+            metodoEntrega: resultado.metodoEntrega ??
+                clienteGuardado.metodoEntrega,
+            direccionEnvio: resultado.direccionEnvio,
             total: Number(resultado.total),
             estado: resultado.estado,
             medioPago: resultado.medioPago || 'Webpay Plus',

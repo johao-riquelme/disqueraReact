@@ -7,7 +7,7 @@ import {
     obtenerUsuariosAPI,
     obtenerUsuarioAdminAPI,
     crearUsuarioAdminAPI,
-    editarUsuarioAdminAPI,
+    editarUsuarioAdminAPI, cambiarRolUsuarioAdminAPI,
     desactivarUsuarioAdminAPI,
     activarUsuarioAdminAPI
 } from '../services/api.js';
@@ -69,6 +69,7 @@ const adaptarUsuario = usuario => {
     return {
         ...formularioVacio,
         ...usuario,
+        rolOriginal: usuario.rol,
         run: usuario.run ?? '',
         nombre: usuario.nombre ?? '',
         apellido: usuario.apellido ?? '',
@@ -102,6 +103,10 @@ export const AdminUsuarios = () => {
 
     const soloLectura = modo === 'detalle';
     const esNuevo = modo === 'crear';
+
+    const rolPendiente =
+        modo === 'editar' &&
+        formulario.rol !== formulario.rolOriginal;
 
     const limpiarMensajes = () => {
         setError('');
@@ -220,6 +225,13 @@ export const AdminUsuarios = () => {
         e.preventDefault();
 
         if (ocupado.current || soloLectura) return;
+
+        if (rolPendiente) {
+            setError(
+                'Aplica primero el cambio de rol con el boton correspondiente.'
+            );
+            return;
+        }
 
         limpiarMensajes();
 
@@ -376,6 +388,60 @@ export const AdminUsuarios = () => {
 
         }
 
+    };
+
+    const cambiarRol = async () => {
+
+        if (ocupado.current || modo !== 'editar') return;
+
+        if (!['cliente', 'vendedor'].includes(formulario.rolOriginal) ||
+            !['cliente', 'vendedor'].includes(formulario.rol)) {
+            return;
+        }
+
+        if (!rolPendiente) return;
+
+        const confirmado = window.confirm(
+            `Deseas cambiar el rol de ${formulario.nombre} a ${nombresRoles[formulario.rol]}? Sus sesiones anteriores seran invalidadas.`
+        );
+
+        if (!confirmado) return;
+
+        ocupado.current = true;
+        limpiarMensajes();
+        setGuardando(true);
+
+        try {
+
+            const actualizado = await cambiarRolUsuarioAdminAPI(
+                formulario.id,
+                formulario.rol
+            );
+
+            setFormulario(anterior => ({
+                ...anterior,
+                rol: actualizado.rol,
+                rolOriginal: actualizado.rol
+            }));
+
+            setMensaje(
+                'Rol actualizado correctamente. Las sesiones anteriores fueron invalidadas.'
+            );
+
+            await cargarUsuarios();
+
+        } catch (err) {
+
+            setError(
+                err.message || 'No se pudo cambiar el rol.'
+            );
+
+        } finally {
+
+            ocupado.current = false;
+            setGuardando(false);
+
+        }
     };
 
     const cambiarEstado = async usuario => {
@@ -945,22 +1011,41 @@ export const AdminUsuarios = () => {
                                             </label>
 
                                             <select
-                                                id="usuario-rol"
-                                                name="rol"
-                                                className={claseSelect}
-                                                value={formulario.rol}
-                                                onChange={cambiarCampo}
-                                                disabled={!esNuevo}
-                                                required
-                                            >
+    id="usuario-rol"
+    name="rol"
+    className={claseSelect}
+    value={formulario.rol}
+    onChange={cambiarCampo}
+    disabled={
+        !esNuevo &&
+        !['cliente', 'vendedor'].includes(formulario.rolOriginal)
+    }
+    required
+>
 
-                                                <option value="admin">Administrador</option>
+    {(esNuevo || formulario.rolOriginal === 'admin') && (
+        <option value="admin">Administrador</option>
+    )}
 
-                                                <option value="cliente">Cliente</option>
+    <option value="cliente">Cliente</option>
 
-                                                <option value="vendedor">Vendedor</option>
+    <option value="vendedor">Vendedor</option>
 
-                                            </select>
+</select>
+
+{modo === 'editar' && rolPendiente && (
+
+    <button
+        type="button"
+        className="btn btn-outline-warning mt-3"
+        onClick={cambiarRol}
+        disabled={guardando}
+    >
+        <i className="bi bi-person-gear me-2"></i>
+        Aplicar cambio de rol
+    </button>
+
+)}
 
                                         </div>
 

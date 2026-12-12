@@ -41,6 +41,8 @@ export const Checkout = () => {
 
   });
 
+  const [metodoEntrega, setMetodoEntrega] = useState('domicilio');
+
   const [cargando, setCargando] = useState(false);
   const [cargandoPerfil, setCargandoPerfil] = useState(true);
   const [perfilCargado, setPerfilCargado] = useState(null);
@@ -169,7 +171,10 @@ export const Checkout = () => {
       return;
     }
 
-    if (!zonaValida(formData.region, formData.comuna)) {
+    if (
+      metodoEntrega === 'domicilio' &&
+      !zonaValida(formData.region, formData.comuna)
+    ) {
 
       setError(
         'Selecciona una región y una comuna válidas.'
@@ -210,9 +215,19 @@ export const Checkout = () => {
           apellido: formData.apellido.trim(),
           email: formData.email.trim(),
           telefono: formData.telefono.trim(),
-          direccion: formData.direccion.trim(),
-          comuna: formData.comuna.trim(),
-          region: formData.region.trim(),
+          direccion: metodoEntrega === 'domicilio'
+            ? formData.direccion.trim()
+            : '',
+
+          comuna: metodoEntrega === 'domicilio'
+            ? formData.comuna.trim()
+            : '',
+
+          region: metodoEntrega === 'domicilio'
+            ? formData.region.trim()
+            : '',
+
+          metodoEntrega,
           metodoPago: 'webpay'
 
         },
@@ -239,7 +254,12 @@ export const Checkout = () => {
 
       sessionStorage.setItem(
         'clienteWebpay',
-        JSON.stringify(formData)
+        JSON.stringify({
+          ...ordenData.cliente,
+          direccion: metodoEntrega === 'retiro'
+            ? 'Retiro en tienda'
+            : ordenData.cliente.direccion
+        })
       );
 
       const form = document.createElement('form');
@@ -502,7 +522,7 @@ export const Checkout = () => {
 
               <h4 className="gold-title mb-3">
 
-                Datos de Despacho
+                Datos del cliente y entrega
 
               </h4>
 
@@ -533,9 +553,75 @@ export const Checkout = () => {
 
                 <fieldset disabled={cargando}>
 
+                  <div className="mb-4">
+
+                    <h5 className="gold-title mb-3">
+                      Método de entrega
+                    </h5>
+
+                    <div className="form-check border border-secondary rounded-3 p-3 mb-2">
+
+                      <input
+                        className="form-check-input ms-0 me-2"
+                        type="radio"
+                        name="metodoEntrega"
+                        id="entrega-domicilio"
+                        value="domicilio"
+                        checked={metodoEntrega === 'domicilio'}
+                        onChange={e => {
+                          setMetodoEntrega(e.target.value);
+                          setError(null);
+                        }}
+                      />
+
+                      <label
+                        className="form-check-label"
+                        htmlFor="entrega-domicilio"
+                      >
+                        <i className="bi bi-truck text-warning me-2"/>
+                        Despacho a domicilio
+                      </label>
+
+                    </div>
+
+                    <div className="form-check border border-secondary rounded-3 p-3">
+
+                      <input
+                        className="form-check-input ms-0 me-2"
+                        type="radio"
+                        name="metodoEntrega"
+                        id="entrega-retiro"
+                        value="retiro"
+                        checked={metodoEntrega === 'retiro'}
+                        onChange={e => {
+                          setMetodoEntrega(e.target.value);
+                          setError(null);
+                        }}
+                      />
+
+                      <label
+                        className="form-check-label"
+                        htmlFor="entrega-retiro"
+                      >
+                        <i className="bi bi-shop text-warning me-2"/>
+                        Retiro en tienda
+                      </label>
+
+                    </div>
+
+
+
+                  </div>
+
                   <div className="row g-3">
 
-                    {campos.map(campo => (
+                    {campos
+                      .filter(campo =>
+                        metodoEntrega === 'domicilio' ||
+                        !['direccion', 'region', 'comuna']
+                          .includes(campo.nombre)
+                      )
+                      .map(campo => (
 
                       <div
                         key={campo.nombre}
@@ -636,6 +722,20 @@ export const Checkout = () => {
               </h4>
 
               <ul className="list-group list-group-flush mb-3">
+
+                  <li className="list-group-item bg-transparent text-light px-0 border-secondary">
+
+                    <strong>Método de entrega:</strong>{' '}
+
+                    <span className="text-warning">
+
+                      {metodoEntrega === 'domicilio'
+                        ? 'Despacho a domicilio'
+                        : 'Retiro en tienda'}
+
+                    </span>
+
+                  </li>
 
                 {carrito.map(item => (
 

@@ -1,3 +1,4 @@
+import { ImagenProducto } from './ImagenProducto.jsx';
 import React from 'react';
 import { Modal, Button, Table } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
@@ -81,8 +82,8 @@ export const ModalCarrito = ({ show, handleClose }) => {
                       <tr key={clave}>
                         <td>
                           <div className="d-flex align-items-center gap-2">
-                            {item.imagen && (
-                              <img
+                            {(
+                              <ImagenProducto
                                 src={item.imagen}
                                 alt={item.titulo || item.nombre}
                                 style={{

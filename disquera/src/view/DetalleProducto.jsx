@@ -1,3 +1,4 @@
+import { ImagenProducto } from '../components/ImagenProducto.jsx';
 
 import { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -131,7 +132,7 @@ export const DetalleProducto = () => {
                 className="bg-white rounded-4 p-4 d-flex align-items-center justify-content-center"
                 style={{ minHeight: '300px' }}
               >
-                <img
+                <ImagenProducto
                   src={producto.imagen}
                   alt={producto.nombre}
                   className="img-fluid"

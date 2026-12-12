@@ -195,7 +195,19 @@ export const AdminConsultas = ({ tipo }) => {
 
                                             <p><strong>Cliente:</strong> {registro.nombreCliente}</p>
 
-                                            <p><strong>Dirección:</strong> {registro.direccionEnvio || 'Sin información'}</p>
+                                            <p>
+    <strong>Método de entrega:</strong>{' '}
+    {registro.metodoEntrega === 'retiro'
+        ? 'Retiro en tienda'
+        : 'Despacho a domicilio'}
+</p>
+
+{registro.metodoEntrega !== 'retiro' && (
+    <p>
+        <strong>Dirección:</strong>{' '}
+        {registro.direccionEnvio || 'Sin información'}
+    </p>
+)}
 
                                             <p><strong>Medio de pago:</strong> {registro.medioPago || 'Sin información'}</p>
 

@@ -454,3 +454,22 @@ h1, h2, h3, h5, .brand-title {
         padding: 18px;
     }
 }
+
+
+/* NAVBAR REYES RECORDS */
+.reyes-navbar {
+    background-color: #090909;
+}
+
+@media (max-width: 991.98px) {
+    .reyes-navbar .navbar-collapse.show {
+        max-height: calc(100vh - 80px);
+        max-height: calc(100dvh - 80px);
+        overflow-y: auto;
+    }
+
+    .reyes-navbar .navbar-collapse > .d-flex {
+        flex-wrap: wrap;
+        padding-top: 12px;
+    }
+}

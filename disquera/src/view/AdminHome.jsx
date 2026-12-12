@@ -526,7 +526,7 @@ export const AdminHome = () => {
                             <tr className="text-danger border-secondary">
                               <th># Pedido</th>
                               <th>Cliente</th>
-                              <th>Dirección Envío</th>
+                              <th>Método de entrega</th>
                               <th>Fecha</th>
                               <th>Detalle</th>
                               <th className="text-end">Total</th>
@@ -540,7 +540,19 @@ export const AdminHome = () => {
                                   <div>{ord.nombreCliente}</div>
                                   <small className="text-white-50">{ord.correoCliente}</small>
                                 </td>
-                                <td>{ord.direccionEnvio}</td>
+                                <td>
+    <span className="fw-bold">
+        {ord.metodoEntrega === 'retiro'
+            ? 'Retiro en tienda'
+            : 'Despacho a domicilio'}
+    </span>
+
+    {ord.metodoEntrega !== 'retiro' && (
+        <small className="d-block text-light">
+            {ord.direccionEnvio}
+        </small>
+    )}
+</td>
                                 <td>{formatearFecha(ord.fechaPedido)}</td>
                                 <td>
                                   {ord.items && ord.items.length > 0 ? (

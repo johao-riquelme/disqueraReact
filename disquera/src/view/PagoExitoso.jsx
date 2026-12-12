@@ -149,13 +149,30 @@ export const PagoExitoso = () => {
 
               </p>
 
-              <p className="mb-3">
+              <p className="mb-2">
+                <b>Método de entrega:</b>{' '}
 
-                <b>Dirección de despacho:</b>{' '}
-
-                {direccionCompleta || 'No registrada'}
-
+                {(orden.metodoEntrega ??
+                    orden.cliente?.metodoEntrega) === 'retiro'
+                    ? 'Retiro en tienda'
+                    : 'Despacho a domicilio'}
               </p>
+
+              {(orden.metodoEntrega ??
+                orden.cliente?.metodoEntrega) !== 'retiro' && (
+
+                <p className="mb-2">
+                  <b>Dirección de despacho:</b>{' '}
+
+                  {orden.direccionEnvio ||
+                    [
+                      orden.cliente?.direccion,
+                      orden.cliente?.comuna,
+                      orden.cliente?.region
+                    ].filter(Boolean).join(', ')}
+                </p>
+
+              )}
 
               <hr className="border-secondary" />
 

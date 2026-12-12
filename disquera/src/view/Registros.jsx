@@ -1,7 +1,11 @@
-﻿import { useState, useEffect } from 'react';
+import { SelectorZona, zonaValida } from '../components/SelectorZona.jsx';
+
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { registrarClienteAPI } from '../services/api.js';
+
+import { validarCorreoPermitido } from '../utils/correo.js';
 
 import {
   normalizarRun,
@@ -16,7 +20,10 @@ const datosIniciales = {
   email: '',
   fechaNacimiento: '',
   password: '',
-  confirmPassword: ''
+  confirmPassword: '',
+  direccion: '',
+  region: '',
+  comuna: ''
 };
 
 export const Registro = () => {
@@ -61,6 +68,8 @@ export const Registro = () => {
 
     setDatos(anterior => ({
       ...anterior,
+
+      ...(name === 'region' ? { comuna: '' } : {}),
 
       [name]: name === 'run'
         ? value.toUpperCase()
@@ -120,6 +129,55 @@ export const Registro = () => {
 
     }
 
+    if (
+      datos.nombre.trim().length > 50 ||
+      datos.apellido.trim().length > 100
+    ) {
+
+      mostrarError(
+        'El nombre admite 50 caracteres y el apellido 100.'
+      );
+
+      return;
+    }
+
+    if (!validarCorreoPermitido(datos.email)) {
+
+      mostrarError(
+        'Ingresa un correo Gmail o institucional Duoc válido, de máximo 100 caracteres.'
+      );
+
+      return;
+    }
+
+    if (new TextEncoder().encode(datos.password).length > 72) {
+
+      mostrarError(
+        'La contraseña supera el límite permitido de 72 bytes.'
+      );
+
+      return;
+    }
+
+    if (!datos.direccion.trim() ||
+        datos.direccion.trim().length > 300) {
+
+      mostrarError(
+        'Ingresa una dirección válida de máximo 300 caracteres.'
+      );
+
+      return;
+    }
+
+    if (!zonaValida(datos.region, datos.comuna)) {
+
+      mostrarError(
+        'Selecciona una región y una comuna válidas.'
+      );
+
+      return;
+    }
+
     if (datos.password.length < 8) {
 
       mostrarError(
@@ -160,7 +218,11 @@ export const Registro = () => {
 
         telefono: '',
 
-        direccion: ''
+        direccion: datos.direccion.trim(),
+
+        region: datos.region,
+
+        comuna: datos.comuna
 
       });
 
@@ -233,7 +295,7 @@ export const Registro = () => {
       label: 'Correo Electrónico',
       tipo: 'email',
       placeholder: 'tu@correo.com',
-      max: 255,
+      max: 100,
       autocomplete: 'email',
       requerido: true
     },
@@ -245,6 +307,33 @@ export const Registro = () => {
       tipo: 'date',
       autocomplete: 'bday',
       requerido: false
+    },
+
+    {
+      nombre: 'direccion',
+      id: 'direccionRegistro',
+      label: 'Dirección',
+      tipo: 'text',
+      placeholder: 'Ej: Avenida Principal 123',
+      max: 300,
+      autocomplete: 'street-address',
+      requerido: true
+    },
+
+    {
+      nombre: 'region',
+      id: 'regionRegistro',
+      label: 'Región',
+      tipo: 'select',
+      requerido: true
+    },
+
+    {
+      nombre: 'comuna',
+      id: 'comunaRegistro',
+      label: 'Comuna',
+      tipo: 'select',
+      requerido: true
     },
 
     {
@@ -323,7 +412,18 @@ export const Registro = () => {
 
                         </label>
 
-                        <input
+                        {campo.tipo === 'select' ? (
+
+                          <SelectorZona
+                            campo={campo.nombre}
+                            id={campo.id}
+                            region={datos.region}
+                            comuna={datos.comuna}
+                            onChange={handleChange}
+                          />
+
+                        ) : (
+<input
 
                           id={campo.id}
 
@@ -362,6 +462,7 @@ export const Registro = () => {
                           }
 
                         />
+                        )}
 
                         {campo.nombre === 'run' && (
 

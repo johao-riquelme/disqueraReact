@@ -12,9 +12,13 @@ export const AdminEditarProducto = () => {
   const { id } = useParams();
   const navigate = useNavigate();
 
+  const [codigo, setCodigo] = useState('');
+  const [stockCritico, setStockCritico] = useState('');
+
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
   const [precio, setPrecio] = useState('');
+  const [descuento, setDescuento] = useState('0');
   const [stock, setStock] = useState('');
   const [categoria, setCategoria] = useState('');
   const [imagen, setImagen] = useState('');
@@ -39,6 +43,10 @@ export const AdminEditarProducto = () => {
         if (!activo) {
           return;
         }
+
+        setCodigo(producto.codigo ?? '');
+        setDescuento(String(producto.descuento ?? 0));
+        setStockCritico(String(producto.stockCritico ?? ''));
 
         setNombre(producto.nombre || '');
         setDescripcion(producto.descripcion || '');
@@ -88,7 +96,7 @@ export const AdminEditarProducto = () => {
     const precioNumero = Number(precio);
     const stockNumero = Number(stock);
 
-    if (!nombre.trim() || nombre.trim().length > 150) {
+    if (!nombre.trim() || nombre.trim().length > 100) {
 
       setMensaje({
         texto: 'Ingresa un nombre válido.',
@@ -100,13 +108,14 @@ export const AdminEditarProducto = () => {
 
     if (
       precio.trim() === '' ||
-      !Number.isSafeInteger(precioNumero) ||
+      !Number.isFinite(precioNumero) ||
+      !/^\d+(\.\d{1,2})?$/.test(precio.trim()) ||
       precioNumero < 0 ||
       precioNumero > 2147483647
     ) {
 
       setMensaje({
-        texto: 'El precio debe ser un número entero válido en CLP.',
+        texto: 'El precio debe ser mayor o igual a cero y tener hasta dos decimales.',
         tipo: 'danger'
       });
 
@@ -141,7 +150,73 @@ export const AdminEditarProducto = () => {
       return;
     }
 
+    if (
+      codigo.trim().length < 3 ||
+      codigo.trim().length > 50
+    ) {
+
+      setMensaje({
+        texto: 'El codigo debe tener entre 3 y 50 caracteres.',
+        tipo: 'danger'
+      });
+
+      return;
+    }
+
+    if (descripcion.trim().length > 500) {
+
+      setMensaje({
+        texto: 'La descripcion admite hasta 500 caracteres.',
+        tipo: 'danger'
+      });
+
+      return;
+    }
+
+    const criticoNumero = stockCritico.trim() === ''
+      ? null
+      : Number(stockCritico);
+
+    if (
+      criticoNumero !== null &&
+      (
+        !Number.isSafeInteger(criticoNumero) ||
+        criticoNumero < 0 ||
+        criticoNumero > 2147483647
+      )
+    ) {
+
+      setMensaje({
+        texto: 'El stock critico debe ser un entero mayor o igual a cero.',
+        tipo: 'danger'
+      });
+
+      return;
+    }
+
+        const descuentoNumero = Number(descuento);
+
+    if (
+        descuento.trim() === '' ||
+        !Number.isInteger(descuentoNumero) ||
+        descuentoNumero < 0 ||
+        descuentoNumero > 99
+    ) {
+
+        setMensaje({
+            texto: 'El descuento debe estar entre 0 y 99.',
+            tipo: 'danger'
+        });
+
+        return;
+    }
+
     const productoActualizado = {
+      descuento: descuentoNumero,
+
+      codigo: codigo.trim().toUpperCase(),
+
+      stockCritico: criticoNumero,
       nombre: nombre.trim(),
       descripcion: descripcion.trim(),
       categoria,
@@ -233,6 +308,87 @@ export const AdminEditarProducto = () => {
                   ) : (
 
                     <form onSubmit={handleSubmit}>
+    <div className="mb-3 text-start">
+
+        <label
+            htmlFor="descuentoProd"
+            className="form-label text-warning"
+        >
+            Descuento (%)
+        </label>
+
+        <input
+            id="descuentoProd"
+            type="number"
+            className="form-control bg-dark text-light border-secondary"
+            value={descuento}
+            onChange={e => setDescuento(e.target.value)}
+            min={0}
+            max={99}
+            step={1}
+            required
+        />
+
+        <small className="text-light">
+            Ingresa 0 si el producto no tiene oferta.
+        </small>
+
+    </div>
+
+    <div className="mb-3 text-start">
+
+        <label
+            htmlFor="codigoProd"
+            className="form-label text-warning"
+        >
+            Código del producto
+        </label>
+
+        <input
+            type="text"
+            id="codigoProd"
+            className="form-control bg-dark text-light border-secondary"
+            value={codigo}
+            onChange={e => setCodigo(e.target.value.toUpperCase())}
+            minLength={3}
+            maxLength={50}
+            required
+        />
+
+    </div>
+
+    <div className="mb-3 text-start">
+
+        <label
+            htmlFor="stockCriticoProd"
+            className="form-label text-warning"
+        >
+            Stock crítico (opcional)
+        </label>
+
+        <input
+            type="number"
+            id="stockCriticoProd"
+            className="form-control bg-dark text-light border-secondary"
+            value={stockCritico}
+            onChange={e => setStockCritico(e.target.value)}
+            min={0}
+            max={2147483647}
+            step={1}
+            placeholder="Sin alerta configurada"
+        />
+
+        {stockCritico !== '' &&
+            stock !== '' &&
+            Number(stock) <= Number(stockCritico) && (
+
+                <div className="alert alert-danger mt-2 mb-0">
+                    El producto tiene stock crítico.
+                </div>
+
+        )}
+
+    </div>
 
                       <div className="mb-3 text-start">
 
@@ -263,7 +419,7 @@ export const AdminEditarProducto = () => {
                           type="text"
                           className="form-control bg-dark text-light border-secondary"
                           id="nombreProd"
-                          maxLength="150"
+                          maxLength="100"
                           required
                           value={nombre}
                           onChange={(e) => setNombre(e.target.value)}
@@ -304,7 +460,7 @@ export const AdminEditarProducto = () => {
 
                           <input
                             type="number"
-                            step="1"
+                            step="0.01"
                             min="0"
                             max="2147483647"
                             className="form-control bg-dark text-light border-secondary"

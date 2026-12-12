@@ -9,6 +9,8 @@ import {
   desactivarProductoAPI
 } from '../services/api.js';
 
+import { PrecioProducto } from '../components/PrecioProducto.jsx';
+
 export const AdminProductos = () => {
 
   const [productos, setProductos] = useState([]);
@@ -288,7 +290,7 @@ export const AdminProductos = () => {
 
                             <span className="badge bg-secondary text-white fw-bold">
 
-                              {`ID-${String(prod.id).padStart(3, '0')}`}
+                              {prod.codigo ?? "Sin codigo"}
 
                             </span>
 
@@ -315,7 +317,7 @@ export const AdminProductos = () => {
                           {/* PRECIO */}
 
                           <td className="text-warning fw-bold">
-                            {formatearPrecio(prod.precio)}
+                            <PrecioProducto producto={prod} formatear={formatearPrecio} />
                           </td>
 
                           {/* STOCK */}
@@ -324,14 +326,15 @@ export const AdminProductos = () => {
 
                             <span
                               className={`badge ${
-                                prod.stock < 10
+                                (prod.stockCritico != null && prod.stock <= prod.stockCritico)
                                   ? 'bg-danger text-white'
                                   : 'bg-success text-white'
                               }`}
                             >
 
                               {prod.stock} un.
-                              {prod.stock < 10 && ' (Bajo)'}
+                              {prod.stockCritico != null && ` / Limite: ${prod.stockCritico}`}
+                              {(prod.stockCritico != null && prod.stock <= prod.stockCritico) && ' (Critico)'}
 
                             </span>
 

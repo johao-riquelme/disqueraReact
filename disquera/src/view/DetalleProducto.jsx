@@ -4,6 +4,8 @@ import { Link, useParams } from 'react-router-dom';
 import { useCarrito } from '../context/CarritoContext.jsx';
 import { obtenerProductoPorIdAPI } from '../services/api.js';
 
+import { PrecioProducto } from '../components/PrecioProducto.jsx';
+
 export const DetalleProducto = () => {
   const { id } = useParams();
   const { agregarAlCarrito } = useCarrito();
@@ -48,6 +50,8 @@ export const DetalleProducto = () => {
     return new Intl.NumberFormat('es-CL', {
       style: 'currency',
       currency: 'CLP',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
     }).format(precio);
   };
 
@@ -158,7 +162,7 @@ export const DetalleProducto = () => {
               </p>
 
               <p className="gold-title fs-2 fw-bold mb-4">
-                {formatearPrecio(producto.precio)}
+                <PrecioProducto producto={producto} formatear={formatearPrecio} />
               </p>
               <div className="d-flex flex-column gap-3">
 

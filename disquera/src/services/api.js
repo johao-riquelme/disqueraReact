@@ -374,6 +374,8 @@ export const registrarClienteAPI = (cliente) =>
       telefono: cliente.telefono ?? "",
 
       direccion: cliente.direccion ?? "",
+      run: cliente.run ?? null,
+      fechaNacimiento: cliente.fechaNacimiento || null,
 
     })
 
@@ -515,3 +517,47 @@ export const obtenerOrdenesPendientesAPI = () =>
     {},
     true
   );
+  
+export const obtenerPerfilAPI = () =>
+  peticion(
+    "/perfil",
+    {},
+    true
+  );
+
+export async function actualizarPerfilAPI(datos) {
+
+  const csrf = await obtenerCsrfAPI();
+
+  return peticion(
+    "/perfil",
+    {
+      method: "PUT",
+      headers: {
+        [csrf.headerName]: csrf.token
+      },
+      body: JSON.stringify(datos)
+    },
+    true
+  );
+
+}
+
+export const obtenerPedidosAdminAPI = () =>
+    peticion("/admin/pedidos", {}, true);
+
+
+export const obtenerUsuarioAdminAPI = (id) =>
+    peticion(`/admin/usuarios/${id}`, {}, true);
+
+export const crearUsuarioAdminAPI = (datos) =>
+    peticion("/admin/usuarios", json("POST", datos), true);
+
+export const editarUsuarioAdminAPI = (id, datos) =>
+    peticion(`/admin/usuarios/${id}`, json("PUT", datos), true);
+
+export const desactivarUsuarioAdminAPI = (id) =>
+    peticion(`/admin/usuarios/${id}`, json("DELETE"), true);
+
+export const activarUsuarioAdminAPI = (id) =>
+    peticion(`/admin/usuarios/${id}/activar`, json("PATCH"), true);

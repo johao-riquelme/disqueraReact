@@ -1,70 +1,162 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
 
 export const AdminSidebar = () => {
-  const location = useLocation();
 
-  const isActive = (path) => location.pathname === path;
+    const location = useLocation();
+    const navigate = useNavigate();
 
-  return (
-    <nav className="col-md-3 col-lg-2 d-md-block bg-black sidebar border-end border-secondary min-vh-100 p-3 shadow">
-      <div className="position-sticky pt-3">
-        {/* LOGO Y SUBTÍTULO EN BLANCO Y DORADO BRILANTE */}
-        <div className="text-center py-3 border-bottom border-dark mb-3">
-          <h4 className="gold-title fw-bold m-0 tracking-wide">THE REYES</h4>
-          <small className="text-white fw-semibold fs-7 tracking-wider">PANEL ADMIN</small>
-        </div>
+    const {
+        usuario,
+        isAdmin,
+        logoutUsuario,
+        cerrandoSesion
+    } = useAuth();
 
-        {/* MENÚ DE NAVEGACIÓN */}
-        <ul className="nav flex-column gap-2">
-          <li className="nav-item">
-            <Link 
-              className={`nav-link rounded-3 px-3 py-2 transition-all ${
-                isActive('/admin') ? 'bg-warning text-dark fw-bold' : 'text-white bg-hover-dark'
-              }`} 
-              to="/admin"
-            >
-              <i className="bi bi-speedometer2 me-2 text-warning"></i> Dashboard
-            </Link>
-          </li>
+    const esVendedor = String(
+        usuario?.rol ?? usuario?.role ?? ''
+    ).toLowerCase() === 'vendedor';
 
-          <li className="nav-item">
-            <Link 
-              className={`nav-link rounded-3 px-3 py-2 transition-all ${
-                isActive('/admin/productos') || isActive('/admin/productos/nuevo') 
-                  ? 'bg-warning text-dark fw-bold' 
-                  : 'text-white bg-hover-dark'
-              }`} 
-              to="/admin/productos"
-            >
-              <i className="bi bi-box-seam me-2 text-warning"></i> Productos
-            </Link>
-          </li>
+    const opciones = [
 
-          <li className="nav-item">
-            <Link 
-              className={`nav-link rounded-3 px-3 py-2 transition-all ${
-                isActive('/admin/usuarios') ? 'bg-warning text-dark fw-bold' : 'text-white bg-hover-dark'
-              }`} 
-              to="/admin/usuarios"
-            >
-              <i className="bi bi-people me-2 text-warning"></i> Usuarios
-            </Link>
-          </li>
+        ...(isAdmin ? [
+            {
+                nombre: 'Dashboard',
+                ruta: '/admin',
+                icono: 'bi-speedometer2'
+            }
+        ] : []),
 
-          <hr className="border-secondary my-3" />
+        {
+            nombre: 'Productos',
+            ruta: '/admin/productos',
+            icono: 'bi-box-seam'
+        },
 
-          {/* BOTÓN REGRESAR A LA VISTA PÚBLICA */}
-          <li className="nav-item">
-            <Link 
-              className="btn btn-outline-warning w-100 fw-bold d-flex align-items-center justify-content-center gap-2 py-2 rounded-3 shadow-sm" 
-              to="/"
-            >
-              <i className="bi bi-shop fs-5"></i>
-              <span>Ir a Vista Usuario</span>
-            </Link>
-          </li>
-        </ul>
-      </div>
-    </nav>
-  );
+        {
+            nombre: 'Pedidos',
+            ruta: '/admin/pedidos',
+            icono: 'bi-clipboard-list'
+        },
+
+        ...(isAdmin ? [
+            {
+                nombre: 'Usuarios',
+                ruta: '/admin/usuarios',
+                icono: 'bi-people'
+            }
+        ] : [])
+
+    ];
+
+    const cerrarSesion = async () => {
+
+        try {
+            await logoutUsuario();
+            navigate('/login', { replace: true });
+        } catch (error) {
+            alert(error.message || 'No se pudo cerrar la sesión.');
+        }
+
+    };
+
+    return (
+
+        <nav className="col-md-3 col-lg-2 d-md-block bg-black sidebar border-end border-secondary min-vh-100 p-3 shadow">
+
+            <div className="position-sticky pt-3">
+
+                <div className="text-center py-3 border-bottom border-dark mb-3">
+
+                    <h4 className="gold-title fw-bold m-0">
+                        THE REYES
+                    </h4>
+
+                    <small className="text-white fw-semibold">
+                        {esVendedor ? 'PANEL VENDEDOR' : 'PANEL ADMIN'}
+                    </small>
+
+                </div>
+
+                <ul className="nav flex-column gap-2">
+
+                    {opciones.map(opcion => {
+
+                        const activa =
+                            location.pathname === opcion.ruta ||
+                            (
+                                opcion.ruta !== '/admin' &&
+                                location.pathname.startsWith(opcion.ruta + '/')
+                            );
+
+                        return (
+
+                            <li className="nav-item" key={opcion.ruta}>
+
+                                <Link
+                                    to={opcion.ruta}
+                                    className={`nav-link rounded-3 px-3 py-2 ${
+                                        activa
+                                            ? 'bg-warning text-dark fw-bold'
+                                            : 'text-white bg-hover-dark'
+                                    }`}
+                                >
+
+                                    <i className={`bi ${opcion.icono} me-2`}></i>
+
+                                    {opcion.nombre}
+
+                                </Link>
+
+                            </li>
+
+                        );
+
+                    })}
+
+                    <li>
+                        <hr className="border-secondary" />
+                    </li>
+
+                    {isAdmin && (
+
+                        <li className="nav-item">
+
+                            <Link
+                                to="/"
+                                className="btn btn-outline-warning w-100 fw-bold"
+                            >
+                                <i className="bi bi-shop me-2"></i>
+                                Ir a Vista Usuario
+                            </Link>
+
+                        </li>
+
+                    )}
+
+                    <li className="nav-item">
+
+                        <button
+                            type="button"
+                            className="btn btn-outline-danger w-100"
+                            onClick={cerrarSesion}
+                            disabled={cerrandoSesion}
+                        >
+
+                            <i className="bi bi-box-arrow-right me-2"></i>
+
+                            {cerrandoSesion ? 'Cerrando...' : 'Cerrar sesión'}
+
+                        </button>
+
+                    </li>
+
+                </ul>
+
+            </div>
+
+        </nav>
+
+    );
+
 };

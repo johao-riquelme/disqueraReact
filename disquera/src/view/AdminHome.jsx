@@ -22,8 +22,8 @@ export const AdminHome = () => {
     setError('');
     try {
       const [resVentas, resProductos, resUsuarios, resPendientes] = await Promise.all([
-        obtenerVentasAPI().catch(() => []),
-        obtenerProductosAPI().catch(() => []),
+        obtenerVentasAPI(),
+        obtenerProductosAPI(),
         obtenerUsuariosAPI().catch(() => []),
         obtenerOrdenesPendientesAPI().catch(() => []),
       ]);
@@ -44,13 +44,57 @@ export const AdminHome = () => {
   }, []);
 
   // Total recaudado sumando todos los pedidos (o los no cancelados)
-  const totalRecaudado = ventas.reduce((acc, v) => acc + Number(v.total || 0), 0);
+    const ventasAprobadas = ventas.filter(
+    venta => venta.estado === 'pagado_webpay'
+  );
+
+  const totalRecaudado = ventasAprobadas.reduce(
+    (acc, venta) => acc + Number(venta.total || 0),
+    0
+  );
+
+  const claseEstadoPago = estado => {
+
+    const valor = String(estado ?? '').toLowerCase();
+
+    if (valor === 'pagado_webpay') {
+      return 'bg-success';
+    }
+
+    if (valor === 'aprobado_simulado') {
+      return 'bg-info text-dark';
+    }
+
+    if (valor.includes('pendiente')) {
+      return 'bg-warning text-dark';
+    }
+
+    if (
+      valor.includes('rechazado') ||
+      valor.includes('cancelado') ||
+      valor.includes('abortado') ||
+      valor.includes('fallido') ||
+      valor.includes('anulado')
+    ) {
+      return 'bg-danger';
+    }
+
+    return 'bg-secondary';
+  };
+
+  const tieneStockCritico = producto =>
+    producto.stockCritico != null &&
+    producto.stock <= producto.stockCritico;
+
+  const productosCriticos = productos.filter(
+    tieneStockCritico
+  );
 
   const formatearMoneda = (valor) =>
     new Intl.NumberFormat('es-CL', {
       style: 'currency',
       currency: 'CLP',
-      maximumFractionDigits: 0,
+      maximumFractionDigits: 2,
     }).format(valor || 0);
 
   const formatearFecha = (fecha) => {
@@ -105,11 +149,11 @@ export const AdminHome = () => {
               >
                 <div className="card-body d-flex align-items-center justify-content-between">
                   <div>
-                    <span className="text-white-50 fs-7 d-block">Ventas Totales</span>
+                    <span className="text-white-50 fs-7 d-block">Pagos aprobados Webpay</span>
                     <h3 className="gold-title fw-bold m-0">
-                      {cargando ? '...' : formatearMoneda(totalRecaudado)}
+                      {cargando ? '...' : error ? 'No disponible' : formatearMoneda(totalRecaudado)}
                     </h3>
-                    <small className="text-warning">{ventas.length} compras realizadas</small>
+                    <small className="text-warning">{ventasAprobadas.length} pagos aprobados</small>
                   </div>
                   <div className="p-3 bg-warning bg-opacity-10 rounded-circle text-warning fs-3">
                     <i className="bi bi-currency-dollar"></i>
@@ -134,7 +178,19 @@ export const AdminHome = () => {
                     <h3 className="gold-title fw-bold m-0">
                       {cargando ? '...' : productos.length}
                     </h3>
-                    <small className="text-info">Ver catálogo</small>
+                    <small className="text-info d-block">Ver catálogo</small>
+
+{!cargando && !error && (
+    <small className={
+        productosCriticos.length > 0
+            ? 'text-danger fw-bold'
+            : 'text-success'
+    }>
+        {productosCriticos.length > 0
+            ? `${productosCriticos.length} con stock crítico`
+            : 'Sin alertas de stock'}
+    </small>
+)}
                   </div>
                   <div className="p-3 bg-info bg-opacity-10 rounded-circle text-info fs-3">
                     <i className="bi bi-box-seam"></i>
@@ -194,6 +250,39 @@ export const AdminHome = () => {
             </div>
           </div>
 
+                    {!cargando && !error && productosCriticos.length > 0 && (
+
+            <div
+                className="alert alert-danger d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4"
+                role="alert"
+            >
+
+                <div>
+
+                    <strong>
+                        <i className="bi bi-exclamation-triangle me-2"></i>
+                        Alerta de inventario
+                    </strong>
+
+                    <div>
+                        Hay {productosCriticos.length} producto(s)
+                        con stock igual o inferior al límite configurado.
+                    </div>
+
+                </div>
+
+                <button
+                    type="button"
+                    className="btn btn-outline-danger"
+                    onClick={() => setVistaActiva('productos')}
+                >
+                    Revisar inventario
+                </button>
+
+            </div>
+
+          )}
+
           {/* PANEL DINÁMICO SEGÚN LA TARJETA SELECCIONADA */}
           <div className="p-4 bg-black rounded-4 border border-secondary shadow">
             {cargando ? (
@@ -209,7 +298,7 @@ export const AdminHome = () => {
                     <div className="d-flex justify-content-between align-items-center mb-3">
                       <h4 className="gold-title fw-bold m-0">
                         <i className="bi bi-receipt me-2"></i>
-                        Desglose de Ventas ({ventas.length} órdenes — Total: {formatearMoneda(totalRecaudado)})
+                        Historial de pedidos ({ventas.length} órdenes — Total aprobado: {formatearMoneda(totalRecaudado)})
                       </h4>
                     </div>
 
@@ -259,9 +348,7 @@ export const AdminHome = () => {
                                 <td>
                                   <span
                                     className={`badge ${
-                                      venta.estado === 'pendiente'
-                                        ? 'bg-warning text-dark'
-                                        : 'bg-success'
+                                      claseEstadoPago(venta.estado)
                                     }`}
                                   >
                                     {venta.estado}
@@ -312,7 +399,7 @@ export const AdminHome = () => {
                           <tbody>
                             {productos.map((prod) => (
                               <tr key={prod.id} className="border-secondary">
-                                <td>#{prod.id}</td>
+                                <td>{prod.codigo ?? `#${prod.id}`}</td>
                                 <td className="fw-semibold">{prod.nombre}</td>
                                 <td>
                                   <span className="badge bg-secondary">{prod.categoria}</span>
@@ -320,7 +407,28 @@ export const AdminHome = () => {
                                 <td className="text-warning fw-bold">
                                   {formatearMoneda(prod.precio)}
                                 </td>
-                                <td>{prod.stock} un.</td>
+                                <td>
+
+    <span className={`badge ${
+        tieneStockCritico(prod)
+            ? 'bg-danger'
+            : prod.stockCritico == null
+                ? 'bg-secondary'
+                : 'bg-success'
+    }`}>
+
+        {prod.stock} un.
+
+        {prod.stockCritico != null &&
+            ` / Límite: ${prod.stockCritico}`}
+
+        {tieneStockCritico(prod) && ' (Crítico)'}
+
+        {prod.stockCritico == null && ' (Sin límite)'}
+
+    </span>
+
+</td>
                                 <td>
                                   <span className={`badge ${prod.activo ? 'bg-success' : 'bg-danger'}`}>
                                     {prod.activo ? 'Activo' : 'Inactivo'}

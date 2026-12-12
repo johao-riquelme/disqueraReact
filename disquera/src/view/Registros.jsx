@@ -1,231 +1,470 @@
-
-import { useState } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+
 import { registrarClienteAPI } from '../services/api.js';
 
+import {
+  normalizarRun,
+  validarRun,
+  fechaActualLocal
+} from '../utils/rut.js';
+
+const datosIniciales = {
+  run: '',
+  nombre: '',
+  apellido: '',
+  email: '',
+  fechaNacimiento: '',
+  password: '',
+  confirmPassword: ''
+};
+
 export const Registro = () => {
+
   const navigate = useNavigate();
 
-  const [nombre, setNombre] = useState('');
-  const [apellido, setApellido] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [datos, setDatos] = useState(datosIniciales);
   const [mensaje, setMensaje] = useState(null);
   const [cargando, setCargando] = useState(false);
+  const [registrado, setRegistrado] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const hoy = fechaActualLocal();
+
+  // Redirigir después de registrar correctamente.
+
+  useEffect(() => {
+
+    if (!registrado) return;
+
+    const temporizador = setTimeout(() => {
+      navigate('/login');
+    }, 1500);
+
+    return () => clearTimeout(temporizador);
+
+  }, [registrado, navigate]);
+
+  const mostrarError = (texto) => {
+
+    setMensaje({
+      texto,
+      tipo: 'danger'
+    });
+
+  };
+
+  // Actualizar los campos del formulario.
+
+  const handleChange = (e) => {
+
+    const { name, value } = e.target;
+
+    setDatos(anterior => ({
+      ...anterior,
+
+      [name]: name === 'run'
+        ? value.toUpperCase()
+        : value
+
+    }));
+
     setMensaje(null);
 
-    if (!nombre.trim() || !apellido.trim()) {
-      setMensaje({
-        texto: 'Debes ingresar tu nombre y apellido.',
-        tipo: 'danger'
-      });
+  };
+
+  // Validar y registrar al cliente.
+
+  const handleSubmit = async (e) => {
+
+    e.preventDefault();
+
+    if (cargando || registrado) return;
+
+    setMensaje(null);
+
+    const run = normalizarRun(datos.run);
+
+    if (!validarRun(run)) {
+
+      mostrarError(
+        'Ingresa un RUN válido, sin puntos ni guion.'
+      );
+
       return;
+
     }
 
-    if (password.length < 8) {
-      setMensaje({
-        texto: 'La contraseña debe tener al menos 8 caracteres.',
-        tipo: 'danger'
-      });
+    if (
+      !datos.nombre.trim() ||
+      !datos.apellido.trim()
+    ) {
+
+      mostrarError(
+        'Debes ingresar tu nombre y apellido.'
+      );
+
       return;
+
     }
-    if (password !== confirmPassword) {
-      setMensaje({
-        texto: 'Las contraseñas no coinciden.',
-        tipo: 'danger'
-      });
+
+    if (
+      datos.fechaNacimiento &&
+      datos.fechaNacimiento > hoy
+    ) {
+
+      mostrarError(
+        'La fecha de nacimiento no puede ser futura.'
+      );
+
       return;
+
+    }
+
+    if (datos.password.length < 8) {
+
+      mostrarError(
+        'La contraseña debe tener al menos 8 caracteres.'
+      );
+
+      return;
+
+    }
+
+    if (datos.password !== datos.confirmPassword) {
+
+      mostrarError(
+        'Las contraseñas no coinciden.'
+      );
+
+      return;
+
     }
 
     setCargando(true);
 
     try {
+
       await registrarClienteAPI({
-        nombre: nombre.trim(),
-        apellido: apellido.trim(),
-        correo: email.trim().toLowerCase(),
-        contrasena: password,
+
+        run,
+
+        nombre: datos.nombre.trim(),
+
+        apellido: datos.apellido.trim(),
+
+        correo: datos.email.trim().toLowerCase(),
+
+        contrasena: datos.password,
+
+        fechaNacimiento: datos.fechaNacimiento || null,
+
         telefono: '',
+
         direccion: ''
+
       });
 
       setMensaje({
+
         texto: '¡Cuenta registrada con éxito! Ahora puedes iniciar sesión.',
+
         tipo: 'success'
+
       });
-      setNombre('');
-      setApellido('');
-      setEmail('');
-      setPassword('');
-      setConfirmPassword('');
-      setTimeout(() => {
-        navigate('/login');
-      }, 1500);
+
+      setDatos(datosIniciales);
+
+      setRegistrado(true);
 
     } catch (error) {
-      setMensaje({
-        texto: error.message || 'Error al registrar el usuario.',
-        tipo: 'danger'
-      });
+
+      mostrarError(
+        error.message ||
+        'No se pudo registrar el usuario.'
+      );
+
     } finally {
+
       setCargando(false);
+
     }
+
   };
 
+  const campos = [
+
+    {
+      nombre: 'run',
+      id: 'runRegistro',
+      label: 'RUN',
+      tipo: 'text',
+      placeholder: '123456785',
+      min: 7,
+      max: 9,
+      autocomplete: 'off',
+      requerido: true
+    },
+
+    {
+      nombre: 'nombre',
+      id: 'nombreRegistro',
+      label: 'Nombre / Nombre Artístico',
+      tipo: 'text',
+      placeholder: 'Ej: Pablo',
+      max: 50,
+      autocomplete: 'given-name',
+      requerido: true
+    },
+
+    {
+      nombre: 'apellido',
+      id: 'apellidoRegistro',
+      label: 'Apellido',
+      tipo: 'text',
+      placeholder: 'Ej: Pérez',
+      max: 100,
+      autocomplete: 'family-name',
+      requerido: true
+    },
+
+    {
+      nombre: 'email',
+      id: 'emailRegistro',
+      label: 'Correo Electrónico',
+      tipo: 'email',
+      placeholder: 'tu@correo.com',
+      max: 255,
+      autocomplete: 'email',
+      requerido: true
+    },
+
+    {
+      nombre: 'fechaNacimiento',
+      id: 'fechaNacimientoRegistro',
+      label: 'Fecha de nacimiento (opcional)',
+      tipo: 'date',
+      autocomplete: 'bday',
+      requerido: false
+    },
+
+    {
+      nombre: 'password',
+      id: 'passRegistro',
+      label: 'Contraseña',
+      tipo: 'password',
+      placeholder: '••••••••',
+      min: 8,
+      autocomplete: 'new-password',
+      requerido: true
+    },
+
+    {
+      nombre: 'confirmPassword',
+      id: 'confirmPassRegistro',
+      label: 'Confirmar Contraseña',
+      tipo: 'password',
+      placeholder: '••••••••',
+      min: 8,
+      autocomplete: 'new-password',
+      requerido: true
+    }
+
+  ];
+
   return (
-    <div className="fondo-hero d-flex align-items-center justify-content-center text-center py-5">
-      <div className="container pt-5 my-4">
+
+    <main
+      className="fondo-hero min-vh-100 d-flex align-items-center justify-content-center text-center pb-5"
+      style={{ paddingTop: '110px' }}
+    >
+
+      <div className="container my-4">
+
         <div className="row justify-content-center">
+
           <div className="col-12 col-md-6 col-lg-5">
+
             <div className="card rr text-light border-gold p-4 shadow-lg">
+
               <div className="card-body">
+
                 <h2 className="gold-title fw-bold mb-3">
+
                   Crear Cuenta
+
                 </h2>
 
                 <p className="subtitle mb-4">
+
                   Únete a la familia de The Reyes Records
+
                 </p>
 
-                <form id="form-registro" onSubmit={handleSubmit}>
+                <form
+                  id="form-registro"
+                  onSubmit={handleSubmit}
+                >
 
-                  <div className="mb-3 text-start">
-                    <label
-                      htmlFor="nombreRegistro"
-                      className="form-label text-warning"
+                  <fieldset disabled={cargando || registrado}>
+
+                    {campos.map(campo => (
+
+                      <div
+                        key={campo.nombre}
+                        className="mb-3 text-start"
+                      >
+
+                        <label
+                          htmlFor={campo.id}
+                          className="form-label text-warning"
+                        >
+
+                          {campo.label}
+
+                        </label>
+
+                        <input
+
+                          id={campo.id}
+
+                          name={campo.nombre}
+
+                          type={campo.tipo}
+
+                          className="form-control bg-dark text-light border-secondary"
+
+                          data-bs-theme="dark"
+
+                          placeholder={campo.placeholder}
+
+                          value={datos[campo.nombre]}
+
+                          onChange={handleChange}
+
+                          required={campo.requerido}
+
+                          minLength={campo.min}
+
+                          maxLength={campo.max}
+
+                          autoComplete={campo.autocomplete}
+
+                          max={
+                            campo.tipo === 'date'
+                              ? hoy
+                              : undefined
+                          }
+
+                          pattern={
+                            campo.nombre === 'run'
+                              ? '[1-9][0-9]{5,7}[0-9Kk]'
+                              : undefined
+                          }
+
+                        />
+
+                        {campo.nombre === 'run' && (
+
+                          <small className="text-light">
+
+                            Sin puntos ni guion.
+                            Incluye el dígito verificador.
+
+                          </small>
+
+                        )}
+
+                        {campo.nombre === 'run' &&
+                         datos.run.length >= 7 && (
+
+                          <div
+                            className={`small mt-1 ${
+                              validarRun(datos.run)
+                                ? 'text-success'
+                                : 'text-danger'
+                            }`}
+                          >
+
+                            {validarRun(datos.run)
+                              ? 'RUN válido'
+                              : 'RUN inválido'}
+
+                          </div>
+
+                        )}
+
+                        {campo.nombre === 'password' && (
+
+                          <small className="text-light">
+
+                            Mínimo 8 caracteres.
+
+                          </small>
+
+                        )}
+
+                      </div>
+
+                    ))}
+
+                    <button
+                      type="submit"
+                      className="btn btn-warning w-100 fw-bold py-2 mt-2 mb-3 text-dark"
+                      disabled={cargando || registrado}
                     >
-                      Nombre / Nombre Artístico
-                    </label>
 
-                    <input
-                      type="text"
-                      className="form-control bg-dark text-light border-secondary"
-                      id="nombreRegistro"
-                      placeholder="Ej: Pablo Chill-E"
-                      required
-                      maxLength={100}
-                      value={nombre}
-                      onChange={(e) => setNombre(e.target.value)}
-                    />
-                  </div>
+                      {cargando
+                        ? 'REGISTRANDO EN BD...'
+                        : registrado
+                          ? 'CUENTA REGISTRADA'
+                          : 'REGISTRARSE'}
 
-                  <div className="mb-3 text-start">
-                    <label
-                      htmlFor="apellidoRegistro"
-                      className="form-label text-warning"
-                    >
-                      Apellido
-                    </label>
+                    </button>
 
-                    <input
-                      type="text"
-                      className="form-control bg-dark text-light border-secondary"
-                      id="apellidoRegistro"
-                      placeholder="Ej: Pérez"
-                      required
-                      maxLength={100}
-                      value={apellido}
-                      onChange={(e) => setApellido(e.target.value)}
-                    />
-                  </div>
-
-                  <div className="mb-3 text-start">
-                    <label
-                      htmlFor="emailRegistro"
-                      className="form-label text-warning"
-                    >
-                      Correo Electrónico
-                    </label>
-
-                    <input
-                      type="email"
-                      className="form-control bg-dark text-light border-secondary"
-                      id="emailRegistro"
-                      placeholder="tu@correo.com"
-                      required
-                      maxLength={255}
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                    />
-                  </div>
-                  <div className="mb-3 text-start">
-                    <label
-                      htmlFor="passRegistro"
-                      className="form-label text-warning"
-                    >
-                      Contraseña
-                    </label>
-
-                    <input
-                      type="password"
-                      className="form-control bg-dark text-light border-secondary"
-                      id="passRegistro"
-                      placeholder="••••••••"
-                      required
-                      minLength={8}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                    />
-                  </div>
-
-                  <div className="mb-4 text-start">
-                    <label
-                      htmlFor="confirmPassRegistro"
-                      className="form-label text-warning"
-                    >
-                      Confirmar Contraseña
-                    </label>
-
-                    <input
-                      type="password"
-                      className="form-control bg-dark text-light border-secondary"
-                      id="confirmPassRegistro"
-                      placeholder="••••••••"
-                      required
-                      minLength={8}
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                    />
-                  </div>
+                  </fieldset>
 
                   {mensaje && (
+
                     <div
                       className={`alert alert-${mensaje.tipo} py-2 mb-3`}
                       role="alert"
                     >
-                      {mensaje.texto}
-                    </div>
-                  )}
 
-                  <button
-                    type="submit"
-                    className="btn btn-warning w-100 fw-bold py-2 mb-3 text-dark"
-                    disabled={cargando}
-                  >
-                    {cargando ? 'REGISTRANDO EN BD...' : 'REGISTRARSE'}
-                  </button>
+                      {mensaje.texto}
+
+                    </div>
+
+                  )}
 
                 </form>
 
                 <p className="mb-0 text-light small">
+
                   ¿Ya tienes cuenta?{' '}
+
                   <Link
                     to="/login"
                     className="text-warning fw-bold text-decoration-none"
                   >
+
                     Inicia sesión
+
                   </Link>
+
                 </p>
 
               </div>
+
             </div>
+
           </div>
+
         </div>
+
       </div>
-    </div>
+
+    </main>
+
   );
+
 };

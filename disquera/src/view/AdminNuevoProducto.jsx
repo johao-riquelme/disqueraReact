@@ -11,6 +11,7 @@ export const AdminNuevoProducto = () => {
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
   const [precio, setPrecio] = useState('');
+  const [descuento, setDescuento] = useState('0');
   const [stock, setStock] = useState('');
   const [stockCritico, setStockCritico] = useState('');
   const [categoria, setCategoria] = useState('');
@@ -29,7 +30,7 @@ export const AdminNuevoProducto = () => {
 
     setMensaje(null);
 
-    if (codigo.trim().length < 3) {
+    if (codigo.trim().length < 3 || codigo.trim().length > 50) {
 
       setMensaje({
         texto: 'El código de producto debe tener al menos 3 caracteres.',
@@ -39,7 +40,7 @@ export const AdminNuevoProducto = () => {
       return;
     }
 
-    if (!nombre.trim() || nombre.trim().length > 150) {
+    if (!nombre.trim() || nombre.trim().length > 100) {
 
       setMensaje({
         texto: 'Ingresa un nombre válido para el producto.',
@@ -48,18 +49,29 @@ export const AdminNuevoProducto = () => {
 
       return;
     }
+    if (descripcion.trim().length > 500) {
+
+      setMensaje({
+        texto: 'La descripcion admite hasta 500 caracteres.',
+        tipo: 'danger'
+      });
+
+      return;
+    }
+
     const precioNumero = Number(precio);
     const stockNumero = Number(stock);
 
     if (
       precio.trim() === '' ||
-      !Number.isSafeInteger(precioNumero) ||
+      !Number.isFinite(precioNumero) ||
+      !/^\d+(\.\d{1,2})?$/.test(precio.trim()) ||
       precioNumero < 0 ||
       precioNumero > 2147483647
     ) {
 
       setMensaje({
-        texto: 'El precio debe ser un número entero válido en pesos chilenos.',
+        texto: 'El precio debe ser mayor o igual a cero y tener hasta dos decimales.',
         tipo: 'danger'
       });
 
@@ -87,7 +99,7 @@ export const AdminNuevoProducto = () => {
 
       if (
         !Number.isSafeInteger(criticoNumero) ||
-        criticoNumero < 0
+        criticoNumero < 0 || criticoNumero > 2147483647
       ) {
 
         setMensaje({
@@ -111,7 +123,31 @@ export const AdminNuevoProducto = () => {
 
       return;
     }
+        const descuentoNumero = Number(descuento);
+
+    if (
+        descuento.trim() === '' ||
+        !Number.isInteger(descuentoNumero) ||
+        descuentoNumero < 0 ||
+        descuentoNumero > 99
+    ) {
+
+        setMensaje({
+            texto: 'El descuento debe estar entre 0 y 99.',
+            tipo: 'danger'
+        });
+
+        return;
+    }
+
     const nuevoProducto = {
+      descuento: descuentoNumero,
+
+      codigo: codigo.trim().toUpperCase(),
+
+      stockCritico: stockCritico.trim() === ''
+        ? null
+        : Number(stockCritico),
 
       nombre: nombre.trim(),
 
@@ -197,6 +233,32 @@ export const AdminNuevoProducto = () => {
                 <div className="card-body">
 
                   <form onSubmit={handleSubmit}>
+    <div className="mb-3 text-start">
+
+        <label
+            htmlFor="descuentoProd"
+            className="form-label text-warning"
+        >
+            Descuento (%)
+        </label>
+
+        <input
+            id="descuentoProd"
+            type="number"
+            className="form-control bg-dark text-light border-secondary"
+            value={descuento}
+            onChange={e => setDescuento(e.target.value)}
+            min={0}
+            max={99}
+            step={1}
+            required
+        />
+
+        <small className="text-light">
+            Ingresa 0 si el producto no tiene oferta.
+        </small>
+
+    </div>
 
                     <div className="mb-3 text-start">
 
@@ -211,6 +273,8 @@ export const AdminNuevoProducto = () => {
                         type="text"
                         className="form-control bg-dark text-light border-secondary"
                         id="codigoProd"
+                         minLength="3"
+                         maxLength="50"
                         placeholder="Ej: PROD001"
                         required
                         value={codigo}
@@ -274,7 +338,7 @@ export const AdminNuevoProducto = () => {
 
                         <input
                           type="number"
-                          step="1"
+                          step="0.01"
                           min="0"
                           className="form-control bg-dark text-light border-secondary"
                           id="precioProd"

@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCarrito } from '../context/CarritoContext.jsx';
@@ -28,7 +29,7 @@ export const Navbar = ({ handleShowCart }) => {
     } catch (error) {
 
       console.error(
-        'No se pudo cerrar la sesion:',
+        'No se pudo cerrar la sesión:',
         error
       );
 
@@ -41,9 +42,9 @@ export const Navbar = ({ handleShowCart }) => {
   };
 
   return (
+
     <nav
       className="navbar navbar-expand-lg navbar-dark bg-transparent py-3 fixed-top"
-      style={{ backgroundColor: '#000 !important' }}
     >
 
       <div className="container-fluid px-4">
@@ -62,9 +63,11 @@ export const Navbar = ({ handleShowCart }) => {
           data-bs-target="#navbarSupportedContent"
           aria-controls="navbarSupportedContent"
           aria-expanded="false"
-          aria-label="Toggle navigation"
+          aria-label="Abrir menú de navegación"
         >
+
           <span className="navbar-toggler-icon"></span>
+
         </button>
 
         <div
@@ -93,6 +96,17 @@ export const Navbar = ({ handleShowCart }) => {
             </li>
 
             <li className="nav-item">
+
+                <Link
+                    className="nav-link"
+                    to="/ofertas"
+                >
+                    Ofertas
+                </Link>
+
+            </li>
+
+            <li className="nav-item">
               <Link className="nav-link" to="/contacto">
                 Contacto
               </Link>
@@ -105,7 +119,9 @@ export const Navbar = ({ handleShowCart }) => {
             </li>
 
             {isLogged && !isAdmin && (
+
               <li className="nav-item">
+
                 <Link
                   className="nav-link"
                   to="/mis-compras"
@@ -125,25 +141,22 @@ export const Navbar = ({ handleShowCart }) => {
                 </Link>
               </li>
             )}
-
           </ul>
-
           <div className="d-flex align-items-center gap-3 ms-auto">
-
             {cargandoSesion ? (
-
               <span className="text-light small">
                 Cargando sesión...
               </span>
-
             ) : isLogged ? (
-
               <>
-
-                <span className="text-light small">
+                <Link
+                  to="/mi-perfil"
+                  className="btn btn-outline-warning btn-sm"
+                  title="Consultar y editar mi perfil"
+                >
+                  <i className="bi bi-person-circle me-2"></i>
                   Hola, <b>{usuario?.nombre || usuario?.correo}</b>
-                </span>
-
+                </Link>
                 <button
                   type="button"
                   onClick={handleCerrarSesion}
@@ -152,16 +165,11 @@ export const Navbar = ({ handleShowCart }) => {
                 >
                   {cerrandoSesion
                     ? 'Cerrando sesión...'
-                    : 'Cerrar Sesión'
-                  }
+                    : 'Cerrar Sesión'}
                 </button>
-
               </>
-
             ) : (
-
               <>
-
                 <Link
                   className="nav-link text-warning fw-bold"
                   to="/login"
@@ -169,14 +177,12 @@ export const Navbar = ({ handleShowCart }) => {
                   <i className="bi bi-person-circle"></i>
                   {' '}Iniciar Sesión
                 </Link>
-
                 <Link
                   className="nav-link text-light"
                   to="/registro"
                 >
                   Registrarse
                 </Link>
-
               </>
             )}
             <button
@@ -184,7 +190,9 @@ export const Navbar = ({ handleShowCart }) => {
               className="btn btn-outline-warning ms-2"
               onClick={handleShowCart}
             >
-              🛒 Carrito ({obtenerTotalItems()})
+              <span translate="no">
+              {`🛒 Carrito (${obtenerTotalItems()})`}
+              </span>
             </button>
           </div>
         </div>

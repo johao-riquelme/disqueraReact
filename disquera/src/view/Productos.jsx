@@ -4,7 +4,9 @@ import { Link } from 'react-router-dom';
 import { useCarrito } from '../context/CarritoContext.jsx';
 import { obtenerProductosAPI } from '../services/api.js';
 
-export const Productos = () => {
+import { PrecioProducto } from '../components/PrecioProducto.jsx';
+
+export const Productos = ({ soloOfertas = false }) => {
 
   const { agregarAlCarrito } = useCarrito();
 
@@ -70,6 +72,10 @@ export const Productos = () => {
 
   const productosFiltrados = productos.filter((producto) => {
 
+    if (soloOfertas && Number(producto.descuento ?? 0) <= 0) {
+        return false;
+    }
+
     if (categoriaSeleccionada === 'todos') {
       return true;
     }
@@ -92,6 +98,8 @@ export const Productos = () => {
     new Intl.NumberFormat('es-CL', {
       style: 'currency',
       currency: 'CLP',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
     }).format(precio);
 
 
@@ -140,7 +148,9 @@ export const Productos = () => {
       <div className="container text-center py-5">
 
         <h1 className="gold-title display-4 fw-bold mb-2">
-          CATÁLOGO DE PRODUCTOS
+          {soloOfertas
+    ? 'OFERTAS ESPECIALES'
+    : 'CATÁLOGO DE PRODUCTOS'}
         </h1>
 
         <p className="subtitle text-uppercase tracking-wider mb-5">
@@ -252,7 +262,7 @@ export const Productos = () => {
                   </h2>
 
                   <p className="text-light mb-3">
-                    Valor {formatearPrecio(item.precio)}
+                    Valor <PrecioProducto producto={item} formatear={formatearPrecio} />
                   </p>
 
                   <Link
@@ -338,7 +348,7 @@ export const Productos = () => {
               </p>
 
               <p className="gold-title fs-3 fw-bold my-3">
-                {formatearPrecio(productoSeleccionado.precio)}
+                <PrecioProducto producto={productoSeleccionado} formatear={formatearPrecio} />
               </p>
 
             </>

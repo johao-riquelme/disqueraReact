@@ -1,8 +1,17 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { AdminSidebar } from '../../components/AdminSidebar';
+
+vi.mock('../../context/AuthContext.jsx', () => ({
+  useAuth: () => ({
+    usuario: { nombre: 'Admin', rol: 'ADMIN' },
+    isAdmin: true,
+    logoutUsuario: vi.fn(),
+    cerrandoSesion: false,
+  }),
+}));
 
 describe('AdminSidebar Component', () => {
   it('debe renderizar el título del panel y los enlaces principales', () => {

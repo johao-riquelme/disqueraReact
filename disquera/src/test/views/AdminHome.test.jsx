@@ -18,6 +18,15 @@ vi.mock('../../services/api', () => ({
   obtenerOrdenesPendientesAPI: mocks.obtenerOrdenesPendientesAPI,
 }));
 
+vi.mock('../../context/AuthContext.jsx', () => ({
+  useAuth: () => ({
+    usuario: { nombre: 'Admin', rol: 'ADMIN' },
+    isAdmin: true,
+    logoutUsuario: vi.fn(),
+    cerrandoSesion: false,
+  }),
+}));
+
 describe('AdminHome Component', () => {
   beforeEach(() => {
     mocks.obtenerVentasAPI.mockResolvedValue([
@@ -26,7 +35,7 @@ describe('AdminHome Component', () => {
         nombreCliente: 'Matías',
         correoCliente: 'matias@test.cl',
         fechaPedido: '2026-12-10T15:00:00',
-        estado: 'completado',
+        estado: 'pagado_webpay',
         total: 150000,
         items: [{ cantidad: 1, nombre: 'Micrófono', subtotal: 150000 }],
       },
@@ -44,13 +53,13 @@ describe('AdminHome Component', () => {
     );
 
     expect(screen.getByText('¡Bienvenido, Administrador!')).toBeInTheDocument();
-    expect(screen.getByText('Ventas Totales')).toBeInTheDocument();
+    expect(screen.getByText('Pagos aprobados Webpay')).toBeInTheDocument();
     expect(screen.getByText('Admin Online')).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getAllByText('$150.000')[0]).toBeInTheDocument();
     });
 
-    expect(screen.getByText('1 compras realizadas')).toBeInTheDocument();
+    expect(screen.getByText('1 pagos aprobados')).toBeInTheDocument();
   });
 });

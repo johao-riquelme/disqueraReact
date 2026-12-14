@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { CarritoProvider, useCarrito } from '../../context/CarritoContext.jsx';
 
 const ComponentePruebaCarrito = () => {
@@ -23,7 +23,10 @@ const ComponentePruebaCarrito = () => {
       <button
         type="button"
         onClick={() =>
-          agregarAlCarrito({ id: 1, nombre: 'Micrófono', precio: 100000, tipo: 'producto' }, 1)
+          agregarAlCarrito(
+            { id: 1, nombre: 'Micrófono', precio: 100000, tipo: 'producto', stock: 10 },
+            1
+          )
         }
       >
         Agregar Producto
@@ -54,6 +57,10 @@ const ComponentePruebaCarrito = () => {
 };
 
 describe('CarritoContext', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
   it('debe diferenciar productos y planes con mismo ID, sumar cantidades y calcular totales', () => {
     render(
       <CarritoProvider>

@@ -12,6 +12,15 @@ vi.mock('../../services/api', () => ({
   obtenerUsuariosAPI: mocks.obtenerUsuariosAPI,
 }));
 
+vi.mock('../../context/AuthContext.jsx', () => ({
+  useAuth: () => ({
+    usuario: { nombre: 'Admin', rol: 'ADMIN' },
+    isAdmin: true,
+    logoutUsuario: vi.fn(),
+    cerrandoSesion: false,
+  }),
+}));
+
 describe('AdminUsuarios Component', () => {
   beforeEach(() => {
     mocks.obtenerUsuariosAPI.mockResolvedValue([
@@ -46,8 +55,8 @@ describe('AdminUsuarios Component', () => {
     });
 
     expect(screen.getByText('admin@thereyesrecords.cl')).toBeInTheDocument();
-    expect(screen.getByText('Administrador')).toBeInTheDocument();
+    expect(screen.getAllByText('Administrador').length).toBeGreaterThan(0);
     expect(screen.getByText('Carlos Torres')).toBeInTheDocument();
-    expect(screen.getByText('Cliente')).toBeInTheDocument();
+    expect(screen.getAllByText('Cliente').length).toBeGreaterThan(0);
   });
 });

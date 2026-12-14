@@ -6,6 +6,7 @@ import { Checkout } from '../../view/Checkout.jsx';
 
 const mocks = vi.hoisted(() => ({
   iniciarPagoWebpayAPI: vi.fn(),
+  obtenerPerfilAPI: vi.fn(),
   vaciarCarrito: vi.fn(),
 }));
 
@@ -45,13 +46,27 @@ vi.mock('../../context/AuthContext.jsx', () => ({
   }),
 }));
 
-vi.mock('../../services/api.js', () => ({
-  iniciarPagoWebpayAPI: mocks.iniciarPagoWebpayAPI,
-}));
+vi.mock('../../services/api.js', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...actual,
+    iniciarPagoWebpayAPI: mocks.iniciarPagoWebpayAPI,
+    obtenerPerfilAPI: mocks.obtenerPerfilAPI,
+  };
+});
 
 describe('Checkout View', () => {
   beforeEach(() => {
     mocks.iniciarPagoWebpayAPI.mockReset();
+    mocks.obtenerPerfilAPI.mockResolvedValue({
+      nombre: 'Cliente',
+      apellido: 'Prueba',
+      correo: 'cliente@ejemplo.com',
+      telefono: '+56912345678',
+      direccion: 'Dirección de prueba 123',
+      region: 'Metropolitana de Santiago',
+      comuna: 'La Florida',
+    });
     sessionStorage.clear();
     vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => {});
   });
@@ -68,7 +83,10 @@ describe('Checkout View', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('Micrófono de prueba')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText('Micrófono de prueba')).toBeInTheDocument();
+    });
+
     expect(screen.getByText('PLAN BÁSICO')).toBeInTheDocument();
     expect(screen.getByText('$209.990 CLP')).toBeInTheDocument();
 

@@ -16,10 +16,10 @@ export const Albunes = () => {
     },
     {
       id: 3,
-      titulo: "Los Gángsters También Lloran",
-      artista: "Pablo Chill-e",
-      imagen: "/albunes/llora.jpg",
-      enlaceYT: "https://www.youtube.com/watch?v=1XqKFBsyPZU&list=OLAK5uy_m4_q1yldKcZN2_k9L99Dv_LUnXdfq3GLo&index=2"
+      titulo: "Quiere zaza",
+      artista: "El jovito",
+      imagen: "/albunes/goldozaza.png",
+      enlaceYT: "https://www.youtube.com/watch?v=tCwd1ah2aTo"
     }
   ];
 
